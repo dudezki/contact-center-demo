@@ -112,8 +112,11 @@ async def contact_center_call(ctx: JobContext, body: dict) -> None:
 
     ctx.add_shutdown_callback(finish)
     await session.start(room=ctx.room, agent=Agent(instructions=config.instructions), room_options=ROOM_OPTIONS)
-    enforce_limit(ctx, session, CC_MAX_CALL_SECONDS, contact_center.FAREWELL)
-    session.say(config.greeting, allow_interruptions=True)
+    # The agent's own limit, never above this deployment's cap.
+    limit = min(config.max_call_seconds or CC_MAX_CALL_SECONDS, CC_MAX_CALL_SECONDS)
+    enforce_limit(ctx, session, limit, contact_center.FAREWELL)
+    if config.speaks_first:
+        session.say(config.greeting, allow_interruptions=True)
 
 
 @server.rtc_session(agent_name=AGENT_NAME)
