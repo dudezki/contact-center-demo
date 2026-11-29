@@ -55,6 +55,7 @@ def test_start_and_transcript(monkeypatch):
         async with aiohttp.ClientSession() as http:
             config = await cc.start(http, {"voiceToken": "v1.a.b", "room": "cc-test-1"})
             assert config.greeting == "Hi" and config.models.language == "en"
+            assert config.speaks_first and config.max_call_seconds is None  # an older app sends neither
             transcript = cc.Transcript(http, config)
             transcript.line("agent", "Hi")
             transcript.line("caller", "  ")  # blank lines are dropped
@@ -94,3 +95,13 @@ def test_refused_start_raises(monkeypatch):
             await runner.cleanup()
 
     assert asyncio.run(scenario()) == "number_not_assigned"
+
+
+def test_profile_fields(monkeypatch):
+    cc = load(monkeypatch, "http://127.0.0.1:1")
+    agent = {"name": "Gwen", "instructions": "x", "greeting": "Hi", "speaksFirst": False, "maxCallSeconds": 300,
+             "models": {"stt": "a/b", "llm": "a/b", "tts": "a/b", "voice": "v", "language": "en"}}
+    config = cc.parse_config({"sessionId": "s", "sessionToken": "t", "agent": agent})
+    assert config.speaks_first is False and config.max_call_seconds == 300
+    config = cc.parse_config({"sessionId": "s", "sessionToken": "t", "agent": {**agent, "maxCallSeconds": "300"}})
+    assert config.max_call_seconds is None

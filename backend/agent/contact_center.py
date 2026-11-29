@@ -57,6 +57,9 @@ class CallConfig:
     instructions: str
     greeting: str
     models: Models
+    # From the app's standard voice profile; an older app leaves them out.
+    speaks_first: bool = True
+    max_call_seconds: int | None = None
 
 
 class ApiError(Exception):
@@ -82,6 +85,8 @@ def parse_config(data: dict) -> CallConfig:
         session_id=data["sessionId"], session_token=data["sessionToken"], name=agent["name"],
         instructions=agent["instructions"], greeting=agent["greeting"],
         models=Models(models["stt"], models["llm"], models["tts"], models["voice"], models["language"]),
+        speaks_first=agent.get("speaksFirst") is not False,
+        max_call_seconds=agent["maxCallSeconds"] if isinstance(agent.get("maxCallSeconds"), int) else None,
     )
 
 
