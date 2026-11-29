@@ -63,6 +63,18 @@ The LiveKit workspace allows one deployed agent, so this agent also serves the H
 `{"persona": "..."}`; `backend/agent/personas.py` maps it to instructions, greeting and farewell.
 Missing or unknown personas fall back to CONNECT. Personas: `connect` (default), `haven` (real-estate-demo), `miel` (pastry-demo).
 
+### Contact center mode (contact-center-pro)
+The same agent also answers for campaigns in [contact-center-pro](https://github.com/dudezki/contact-center-pro)
+(its `docs/15-voice-agent.md`). It stores none of that app's data: per call it fetches the campaign's instructions,
+greeting and models from the app and posts the transcript back (`backend/agent/contact_center.py`).
+- **Browser test calls:** the app dispatches `connect-agent` with `{"voiceToken": "..."}` metadata.
+- **Phone calls:** a SIP dispatch rule to `connect-agent` with no metadata; the dialed number names the campaign.
+- **Agent secrets** (LiveKit Cloud): `CC_API_URL=https://contact-center-pro.vercel.app` and `VOICE_AGENT_SECRET`
+  (the same value as on that app's Vercel project), e.g.
+  `lk agent update-secrets --secrets CC_API_URL=... --secrets VOICE_AGENT_SECRET=...`. Optional `CC_MAX_CALL_SECONDS`
+  (defaults to `MAX_CALL_SECONDS`). Without these the demos work exactly as before.
+- On the contact-center-pro Vercel project set `VOICE_AGENT_NAME=connect-agent` and this workspace's `LIVEKIT_*` values.
+
 ## Security
 - API secret/key only in `.env` (git-ignored); the browser receives a JWT only.
 - Token: unique room + identity per call, `roomJoin` for that room only, microphone-only publishing, no data
